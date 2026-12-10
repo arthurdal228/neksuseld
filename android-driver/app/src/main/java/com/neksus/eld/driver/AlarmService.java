@@ -84,7 +84,7 @@ public class AlarmService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 10, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this, SYNC_CHANNEL)
                 .setSmallIcon(R.drawable.ic_neksus_logo)
-                .setContentTitle("NEKSUS ELD")
+                .setContentTitle("Dealer ELD")
                 .setContentText("Driver alarm connection is active")
                 .setContentIntent(pi)
                 .setOngoing(true)
@@ -94,9 +94,9 @@ public class AlarmService extends Service {
 
     private void createNotificationChannels() {
         NotificationManager nm = getSystemService(NotificationManager.class);
-        NotificationChannel sync = new NotificationChannel(SYNC_CHANNEL, "NEKSUS connection", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel sync = new NotificationChannel(SYNC_CHANNEL, "Dealer ELD connection", NotificationManager.IMPORTANCE_LOW);
         sync.setSound(null, null);
-        sync.setDescription("Keeps NEKSUS driver alarms connected while signed in");
+        sync.setDescription("Keeps Dealer ELD driver alarms connected while signed in");
         nm.createNotificationChannel(sync);
 
         createAlarmChannel(nm, "phone_ring", "Phone Ring", R.raw.neksus_phone_ring, new long[]{0, 500, 250, 500, 250, 900});
@@ -107,7 +107,7 @@ public class AlarmService extends Service {
 
     private void createAlarmChannel(NotificationManager nm, String key, String label, int rawResId, long[] vibration) {
         String id = "neksus_alarm_" + key;
-        NotificationChannel channel = new NotificationChannel(id, "NEKSUS alarm - " + label, NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel channel = new NotificationChannel(id, "Dealer ELD alarm - " + label, NotificationManager.IMPORTANCE_HIGH);
         Uri sound = Uri.parse(ContentResolver.SCHEME_ANDROID_RESOURCE + "://" + getPackageName() + "/" + rawResId);
         AudioAttributes attrs = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
@@ -116,7 +116,7 @@ public class AlarmService extends Service {
         channel.setSound(sound, attrs);
         channel.enableVibration(true);
         channel.setVibrationPattern(vibration);
-        channel.setDescription("Audible NEKSUS dispatch alarm: " + label);
+        channel.setDescription("Audible Dealer ELD dispatch alarm: " + label);
         nm.createNotificationChannel(channel);
     }
 
@@ -155,7 +155,7 @@ public class AlarmService extends Service {
 
     private boolean showAlarm(JSONObject alarm) {
         String id = alarm.optString("id", "alarm");
-        String title = alarm.optString("title", "NEKSUS alert");
+        String title = alarm.optString("title", "Dealer ELD alert");
         String message = alarm.optString("message", "Driver notification");
         String ringtone = alarm.optString("ringtone", "phone_ring").toLowerCase(Locale.US);
         if (!(ringtone.equals("phone_ring") || ringtone.equals("rooster") || ringtone.equals("siren") || ringtone.equals("alarm"))) {

@@ -1,0 +1,33 @@
+DEALER ELD LOCAL WEB APP (Windows / macOS / Linux)
+
+WINDOWS
+1. Extract this ZIP to a normal folder (for example, Documents\Dealer_ELD).
+2. Double-click START_DEALER_ELD.cmd.
+3. The Dealer ELD fleet workspace opens in your browser at http://127.0.0.1:8765/
+4. The Control Center is at http://127.0.0.1:8765/control/
+5. Leave the command window open while using the site. Ctrl+C stops it.
+
+Node.js 18 or newer is required. No npm install or Go build is needed
+for these two web frontends.
+
+MAC / LINUX
+Run: ./start-neksus-mac-linux.sh
+
+IMPORTANT: THIS IS NOT AN OFFLINE ELD
+- This runs frontend and Control Center HTML on your computer.
+- Login, real drivers, HOS logs, companies and edits still use the existing
+  remote NEKSUS API: https://neksuseldv1.onrender.com
+- You need an active Dealer ELD Control web account and a working Render API.
+- To allow requests from your LOCAL browser, add this origin to your existing
+  Render ALLOWED_ORIGINS value (comma-separated, keep existing Vercel domains):
+
+  http://127.0.0.1:8765
+
+- Example: ALLOWED_ORIGINS=https://your-neksus.vercel.app,https://your-control.vercel.app,http://127.0.0.1:8765
+- Save Render env changes and redeploy.
+- Do not add ADMIN_TOKEN or DATABASE_URL to this browser launcher.
+- The sample fleet runs in the browser. Live accounts load their own assigned fleet after sign-in.
+
+To run the entire API on your computer, you additionally need PostgreSQL
+and your own development DATABASE_URL. See backend/README.md and
+backend/.env.example. Do not expose production database credentials.
