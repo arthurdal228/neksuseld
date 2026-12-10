@@ -11,7 +11,7 @@ Node.js 18 or newer is required. No npm install or Go build is needed
 for these two web frontends.
 
 MAC / LINUX
-Run: ./start-neksus-mac-linux.sh
+Run: sh ./start-neksus-mac-linux.sh
 
 IMPORTANT: THIS IS NOT AN OFFLINE ELD
 - This runs frontend and Control Center HTML on your computer.
@@ -26,7 +26,7 @@ IMPORTANT: THIS IS NOT AN OFFLINE ELD
 - Example: ALLOWED_ORIGINS=https://your-neksus.vercel.app,https://your-control.vercel.app,http://127.0.0.1:8765
 - Save Render env changes and redeploy.
 - Do not add ADMIN_TOKEN or DATABASE_URL to this browser launcher.
-- The sample fleet runs in the browser. Live accounts load their own assigned fleet after sign-in.
+- Open the fleet workspace and sign in with your Control web account to see the assigned companies and drivers.
 
 To run the entire API on your computer, you additionally need PostgreSQL
 and your own development DATABASE_URL. See backend/README.md and

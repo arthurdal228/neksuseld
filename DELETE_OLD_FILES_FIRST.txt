@@ -1,14 +1,5 @@
-IMPORTANT BACKEND CLEANUP BEFORE DEPLOYING v13
+Updating the Go backend
 
-The backend must contain only the current Go source files:
-- main.go
-- mobile.go
+Deploy the complete backend directory from this release. It contains the current Go source files, module files and SQL migration. The versioned continuity and swap files are active parts of the service.
 
-Delete any old versioned copies from GitHub if they still exist, for example:
-- mobile_v10.go
-- mobile_v11.go
-- mobile_v12.go
-- mobile_v13.go
-- any other mobile_v*.go
-
-Go compiles every .go file in backend/, so keeping an older duplicate will cause redeclared-symbol build errors.
+See README.md for the Render and Vercel deployment steps.

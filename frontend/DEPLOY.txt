@@ -1,3 +1,5 @@
-NEKSUS frontend v17
+Dealer ELD fleet website
 
-Deploy index.html AND v17.js together. Vercel Root Directory: frontend; Framework: Other. Backend v17 must be deployed first.
+Publish the entire frontend directory together. On the existing Vercel fleet project, use frontend as the Root Directory. The website uses the existing Render API for Control sign-in, assigned fleet records and live log updates.
+
+For the matching API release, use the existing Render service with backend as its Root Directory and keep the current PostgreSQL connection. The API applies the log-edit migration at startup. See the project README for the build command.

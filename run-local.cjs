@@ -34,7 +34,7 @@ const app = http.createServer((req, res) => {
   }
   const name = roots.includes(rawPath) ? 'index.html' : rawPath.replace(/^\/(?:control\/|frontend\/)?/, '');
   const assets = new Set(['index.html', 'dealer-mark.svg', 'dealer.css', 'console.css', 'operator.css', 'operator.js',
-    'log-editor.js', 'log-data.js', 'sample-fleet.js', 'dealer.js']);
+    'log-editor.js', 'log-data.js', 'dealer.js']);
   const allowed = prefix === 'control' ? name === 'index.html' || name === 'dealer-mark.svg' : assets.has(name);
   if (!allowed) {
     res.writeHead(404, {'Content-Type':'text/plain; charset=utf-8'});

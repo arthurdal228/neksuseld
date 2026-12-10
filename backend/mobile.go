@@ -336,11 +336,15 @@ VALUES($1,$2,'active',$3,$4,$5,$6,$7,$8) RETURNING id::text`, driverID, logDate,
 				endAt := *stoppedSince
 				endLat, endLon, endAccuracy, endSpeed, endOdo := in.Latitude, in.Longitude, in.AccuracyMeters, in.SpeedMPS, in.OdometerMiles
 				endLocation := in.LocationText
-				_ = tx.QueryRow(r.Context(), `
+				e := tx.QueryRow(r.Context(), `
 SELECT latitude,longitude,accuracy_meters,speed_mps,odometer_miles,location_text
 FROM drive_points
-WHERE session_id=$1::uuid AND recorded_at <= $2 + interval '1 second'
+WHERE session_id=$1::uuid AND recorded_at <= $2::timestamptz + interval '1 second'
 ORDER BY recorded_at DESC LIMIT 1`, *activeDriveID, endAt).Scan(&endLat, &endLon, &endAccuracy, &endSpeed, &endOdo, &endLocation)
+				if e != nil && !errors.Is(e, pgx.ErrNoRows) {
+					writeError(w, 500, e.Error())
+					return
+				}
 				_, _, endSecond, _, e := localDriverMoment(r.Context(), tx, driverID, endAt)
 				if e != nil {
 					writeError(w, 500, e.Error())
@@ -602,6 +606,10 @@ func (s *Server) handleLegacyAdminSwap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
+	if err = lockDriver(r.Context(), tx, driverID); err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
 	segs, err := s.scanSegmentsTx(r.Context(), tx, driverID, date)
 	if err != nil {
 		writeError(w, 500, err.Error())

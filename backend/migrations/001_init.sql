@@ -204,7 +204,8 @@ BEGIN
             'table', TG_TABLE_NAME,
             'op', TG_OP,
             'driver_id', driver_value,
-            'id', id_value
+            'id', id_value,
+            'log_date', COALESCE(row_new->>'log_date', row_old->>'log_date')
         )::text
     );
     IF TG_OP = 'DELETE' THEN
@@ -251,6 +252,10 @@ CREATE TABLE IF NOT EXISTS log_edit_batches (
 
 CREATE INDEX IF NOT EXISTS log_edit_batches_driver_date_idx
     ON log_edit_batches(driver_id, log_date, created_at DESC);
+
+ALTER TABLE log_edit_batches ADD COLUMN IF NOT EXISTS operation_id UUID;
+CREATE INDEX IF NOT EXISTS log_edit_batches_operation_idx
+    ON log_edit_batches(driver_id, operation_id) WHERE operation_id IS NOT NULL;
 
 DROP TRIGGER IF EXISTS trg_notify_log_edit_batches ON log_edit_batches;
 CREATE TRIGGER trg_notify_log_edit_batches AFTER INSERT OR UPDATE OR DELETE ON log_edit_batches

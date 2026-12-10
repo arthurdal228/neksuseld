@@ -53,6 +53,7 @@ type notifyPayload struct {
 	Op       string `json:"op"`
 	DriverID string `json:"driver_id"`
 	ID       string `json:"id"`
+	LogDate  string `json:"log_date"`
 }
 
 type contextKey string
@@ -2483,6 +2484,10 @@ func (s *Server) handleAdminRangeEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
+	if err = lockDriver(r.Context(), tx, driverID); err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
 	beforeRaw, err := s.scanSegmentsTx(r.Context(), tx, driverID, date)
 	if err != nil {
 		writeError(w, 500, err.Error())
@@ -2545,13 +2550,16 @@ func (s *Server) handleAdminLogUndo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
-	var batchID string
-	var beforeJSON string
-	var startMinute, endMinute int
+	if err = lockDriver(r.Context(), tx, driverID); err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	var batchID, beforeJSON string
+	var operationID *string
 	err = tx.QueryRow(r.Context(), `
-SELECT id::text,before_segments::text,start_minute,end_minute
+SELECT id::text,before_segments::text,operation_id::text
 FROM log_edit_batches WHERE driver_id=$1 AND log_date=$2 AND undone_at IS NULL
-ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, driverID, date).Scan(&batchID, &beforeJSON, &startMinute, &endMinute)
+ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, driverID, date).Scan(&batchID, &beforeJSON, &operationID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, 409, "there is no edit to undo for this day")
 		return
@@ -2560,16 +2568,25 @@ ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, driverID, date).Scan(&batchID, &be
 		writeError(w, 500, err.Error())
 		return
 	}
-	var before []SegmentResponse
-	if err := json.Unmarshal([]byte(beforeJSON), &before); err != nil {
-		writeError(w, 500, "stored edit snapshot is invalid")
-		return
+	if operationID != nil {
+		err = s.undoSwapTx(r.Context(), tx, driverID, *operationID, in.Operator)
+		if errors.Is(err, errSwapChanged) {
+			writeError(w, http.StatusConflict, err.Error())
+			return
+		}
+	} else {
+		var before []SegmentResponse
+		if err := json.Unmarshal([]byte(beforeJSON), &before); err != nil {
+			writeError(w, 500, "stored edit snapshot is invalid")
+			return
+		}
+		if err := s.replaceDaySegmentsTx(r.Context(), tx, driverID, date, before, current && len(before) > 0 && before[len(before)-1].EndMinute == nil); err != nil {
+			writeError(w, 500, err.Error())
+			return
+		}
+		_, err = tx.Exec(r.Context(), `UPDATE log_edit_batches SET undone_at=now(),undone_by=$2 WHERE id=$1::uuid`, batchID, in.Operator)
 	}
-	if err := s.replaceDaySegmentsTx(r.Context(), tx, driverID, date, before, current && len(before) > 0 && before[len(before)-1].EndMinute == nil); err != nil {
-		writeError(w, 500, err.Error())
-		return
-	}
-	if _, err := tx.Exec(r.Context(), `UPDATE log_edit_batches SET undone_at=now(),undone_by=$2 WHERE id=$1::uuid`, batchID, in.Operator); err != nil {
+	if err != nil {
 		writeError(w, 500, err.Error())
 		return
 	}
@@ -2890,8 +2907,8 @@ func (s *Server) handleDBNotification(ctx context.Context, p notifyPayload) {
 		if h, err := s.queryHOS(ctx, p.DriverID); err == nil {
 			s.hub.broadcast(map[string]any{"type": "driver.hos.updated", "driver_id": p.DriverID, "company_id": companyID, "data": h})
 		}
-	case "duty_segments", "eld_events":
-		s.hub.broadcast(map[string]any{"type": "driver.log.updated", "driver_id": p.DriverID, "company_id": companyID})
+	case "duty_segments", "eld_events", "log_edit_batches":
+		s.hub.broadcast(map[string]any{"type": "driver.log.updated", "driver_id": p.DriverID, "company_id": companyID, "log_date": p.LogDate})
 	case "alerts":
 		s.hub.broadcast(map[string]any{"type": "alerts.updated"})
 	case "driver_alarms":

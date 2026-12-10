@@ -1,13 +1,18 @@
-NEKSUS v17 validation
+Dealer ELD live fleet validation
 
-PASS - Complete Go dependency build and unit tests (Go 1.23.12).
-PASS - SQL migration and integration flow against disposable PGlite storage: missing-day continuity, 0 mph telemetry staying stationary, sustained movement entering DR, configured stop delay, duplicate replay, queued manual status, stale-event rejection, non-adjacent cross-date swap, full-operation Undo.
-PASS - Android Java compile against Android API 35 (temporary R identifiers used for the compile check).
-PASS - Java motion-filter tests: measured zero, GPS drift, coordinate-only sustained movement, duplicate timestamps, poor accuracy.
-PASS - JavaScript syntax: ELD web, Control, Android and v17 extensions.
-PASS - Android XML parsing.
-PASS - Simulated web API browser checks: main/company dashboards, company-only driver list, selected company retained, right-click popup and unsaved notes surviving pointer/focus/live refresh, cross-date swap request, six theme graph colors, settings preview persistence, lower-left sign-out removal.
-PASS - Simulated Android bridge browser checks: cached offline restart, seven-day projection, full-day SB carry, local status changes retaining earlier history, stop-delay setting, alarm-preview removal.
-PASS - Visual inspection: company dashboard, light-theme duty graph and Android offline logs.
+Verified in a local browser against the Go API and disposable PostgreSQL 16. No production data was used.
 
-Not performed: production database/deployment tests, full Gradle APK assembly or physical-device GPS/background tests. Build the APK in GitHub Actions and verify it on the actual phone after deployment.
+Passed
+- The Render build command, go mod tidy && go build -o neksus-api ., using Go 1.23.12. Five Go unit tests passed.
+- A fresh browser, the old sample bookmark and a browser with the online preference previously disabled all open live sign-in. An empty API driver roster remains empty on the dashboard.
+- Company and driver creation through the dashboard. The driver remains visible after reload. A previously enrolled company without USDOT is visible.
+- Scoped operator and manager creation controls, viewer permissions, saving an annotated historical range edit, retrieving edit history and receiving the change in another signed-in browser.
+- Cross-date Swap, Undo of a range edit, and restoring both days of a swap. An intervening edit blocks grouped Undo until it is undone.
+- A driver API status change reaches two browsers while one has an older log response in flight. The fallback polling interval was five minutes. GPS telemetry automatically starts driving and returns to On Duty after sixty seconds of stationary samples.
+- A reconnecting browser retrieves an edit made while the socket was closed.
+- Sign-out returns to sign-in. JavaScript syntax checks passed for the active frontend and local launcher.
+
+Known test mismatch
+TestV17DatabaseFlow stops at its thirty-second automatic-stop assertion. The Android request uses the backend’s sixty-second delay, which was verified separately above. The later offline-replay assertions in that test remain unverified.
+
+Production deployment and a physical Android device were outside this local check.

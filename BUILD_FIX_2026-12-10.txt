@@ -1,4 +1,6 @@
-Backend deployment hotfix
+Earlier backend deployment hotfix
+
+This is the record of the earlier compiler fix. Use README.md and VALIDATION.txt for the current live-fleet release.
 
 Changed:
 - backend/mobile.go: rename the old duplicate method to handleLegacyAdminSwap.

@@ -1,13 +1,13 @@
 'use strict';
 (() => {
-  const L=DealerLog, F=DealerSample;
-  const params=new URLSearchParams(location.search);
+  const L=DealerLog;
   const key='dealer-eld:view';
-  const topDay=d=>ui.sample?F.end:driverCurrentDate(d);
-  const canWrite=()=>!ui.sample&&Boolean(CURRENT_WEB_USER)&&CURRENT_WEB_USER.role!=='viewer';
+  const topDay=driverCurrentDate;
+  const canWrite=()=>['super_admin','manager','operator'].includes(CURRENT_WEB_USER?.role);
+  const canAddCompany=()=>['super_admin','manager'].includes(CURRENT_WEB_USER?.role);
   const E=esc, I=icon;
   const names={logs:'Driver HOS',alerts:'Errors & Warnings',violations:'Violations',drivers:'Drivers',companies:'Companies',fleet:'Vehicles',dashboard:'Fleet overview',reports:'Reports',settings:'Settings',transfer:'FMCSA Transfer',contacts:'Driver contacts',connectivity:'ELD connectivity',documents:'Trip documents'};
-  const ui={sample:false,view:'logs',company:'all',driverFilter:'all',error:'all',warning:'all',severity:'all',duty:'all',q:'',sort:'queue',page:1,size:50,span:7,date:'',driver:'',route:'',fold:new Set(),tables:new Set(),noteFocus:'',nav:null,mobileNav:false,refreshing:false,queue:new Map(),errors:new Map(),searchIndex:0};
+  const ui={view:'logs',company:'all',driverFilter:'all',error:'all',warning:'all',severity:'all',duty:'all',q:'',sort:'queue',page:1,size:50,span:7,date:'',driver:'',route:'',fold:new Set(),tables:new Set(),noteFocus:'',nav:null,mobileNav:false,refreshing:false,queue:new Map(),errors:new Map(),searchIndex:0};
   try{const pref=JSON.parse(localStorage.getItem(key)||'{}');if(typeof pref.nav==='boolean')ui.nav=pref.nav;if([10,25,50].includes(pref.size))ui.size=pref.size;}catch{}
   function preferences(){try{localStorage.setItem(key,JSON.stringify({nav:ui.nav,size:ui.size}));}catch{}}
   Object.assign(ICONS,{
@@ -33,7 +33,6 @@
   const badge=s=>'<span class="duty-badge s-'+E(s)+'">'+E(s||'—')+'</span>';
   const empty=(text,action='')=>'<div class="dl-empty">'+I('list')+'<p>'+E(text)+'</p>'+action+'</div>';
   const formatNum=n=>Number.isFinite(n)?n.toLocaleString('en-US'):'—';
-  const sampleLogin='<a class="dl-btn" href="?mode=live">'+I('logIn')+' Sign in</a>';
   function scopeDrivers(){return db.drivers.filter(d=>ui.company==='all'||d.companyId===ui.company);}
   function routeUrl(page,id,date,view) {
     let hash='#'+page;
@@ -56,7 +55,7 @@
     if(page==='logs'){
       const roster=scopeDrivers(),id=opts.driverId||ui.driver||state.driverId,d=roster.find(a=>a.id===id)||roster[0];
       ui.driver=d?.id||(!db.drivers.length?id:'')||'';state.driverId=ui.driver;
-      const max=d?topDay(d):(ui.sample?F.end:driverCurrentDate(null)),min=dateMinus(max,29);
+      const max=topDay(d),min=dateMinus(max,29);
       let date=opts.date||(oldId===ui.driver&&ui.date?ui.date:max);
       if(!L.dateKey(date)||date>max)date=max;
       if(date<min)date=min;
@@ -86,7 +85,7 @@
     const [path,query='']=location.hash.slice(1).split('?'),[p,id='',date='']=path.split('/');
     let did='';try{did=decodeURIComponent(id);}catch{}
     const d=driverById(did);if(d&&ui.company!=='all'&&d.companyId!==ui.company)ui.company='all';
-    const page=Object.hasOwn(names,p)?p:'alerts',search=new URLSearchParams(query);
+    const page=Object.hasOwn(names,p)?p:'dashboard',search=new URLSearchParams(query);
     setRoute(page,{driverId:did,date,view:search.get('view')||'logs',queue:['alerts','violations'].includes(page)?search:null},true);
   };
   function titlePage(){document.title=(names[state.page]||'Driver HOS')+' · Dealer ELD';}
@@ -101,21 +100,21 @@
   function renderNavigation(){
     const wide=ui.nav??(state.page!=='logs');
     document.body.classList.toggle('logs-view',state.page==='logs');document.body.classList.toggle('nav-wide',wide);document.body.classList.toggle('nav-open',ui.mobileNav);
-    const operator=ui.sample?'Sample fleet':currentOperatorName();
+    const operator=currentOperatorName();
     document.getElementById('sidebar').innerHTML='<a href="#alerts" class="dl-brand" data-dl="nav" data-page="alerts" aria-label="Dealer ELD home"><img src="./dealer-mark.svg" alt="" width="33" height="33"><b>DEALER <strong>ELD</strong></b></a>'+
       '<nav class="dnav-list">'+navSection('overview','Overview',navLink('dashboard','grid','Fleet overview')+navLink('companies','building','Companies')+navLink('drivers','users','Drivers')+navLink('fleet','truck','Vehicles'))+
       navSection('compliance','Compliance',navLink('logs','graph','Driver HOS')+navLink('violations','shield','Violations')+navLink('alerts','alert','Errors & Warnings')+navLink('transfer','file','FMCSA Transfer'))+
       navSection('safety','Safety',navLink('contacts','phone','Driver contacts'))+
       navSection('maintenance','Maintenance',navLink('connectivity','signal','ELD connectivity'))+
       navSection('documents','Documents',navLink('documents','trailer','Trip documents')+navLink('reports','file','Reports'))+'</nav>'+
-      '<div class="dnav-bottom">'+navLink('settings','settings','Settings')+btn('account','<span class="operator-avatar">'+(ui.sample?I('user'):E(initials(operator)))+'</span><span>'+E(operator)+'</span>','title="'+E(operator)+'"','dnav account-link')+'</div>';
+      '<div class="dnav-bottom">'+navLink('settings','settings','Settings')+btn('account','<span class="operator-avatar">'+E(initials(operator))+'</span><span>'+E(operator)+'</span>','title="'+E(operator)+'"','dnav account-link')+'</div>';
     const co=liveCompanies.find(c=>c.id===ui.company);
     const title=co?.name||'Select company';
     document.getElementById('topbar').innerHTML='<div class="dl-nav-head">'+ib('navigation','panel','Toggle navigation')+'<b class="top-brand">DEALER <span>ELD</span></b><i class="dv"></i><span class="route-title"'+(['alerts','violations'].includes(state.page)?' role="heading" aria-level="1"':'')+'>'+E(names[state.page]||'Driver HOS')+'</span></div>'+
       btn('search',I('search')+'<span>Search driver</span><kbd>Ctrl K</kbd>','aria-label="Search driver"','search-open')+
-      '<div class="top-right">'+btn('company',I('building')+'<span>'+E(title)+'</span>'+I('chevrons'),'aria-label="Select company"','company-open')+(ui.sample?sampleLogin:ib('account','user','Account'))+'</div>';
+      '<div class="top-right">'+btn('company',I('building')+'<span>'+E(title)+'</span>'+I('chevrons'),'aria-label="Select company"','company-open')+ib('account','user','Account')+'</div>';
     const storage=document.getElementById('storage-message');
-    const failed=!ui.sample&&LiveAPI.status==='offline',stale=db.drivers.length>0;
+    const failed=LiveAPI.status==='offline',stale=db.drivers.length>0;
     storage.innerHTML=failed?'<div class="connection-error">'+I('wifiOff')+(stale?'Connection interrupted. Showing the last received records.':'Fleet connection unavailable.')+btn('refresh','Retry')+'</div>':'';
     document.documentElement.dataset.theme=db.settings.theme;
     if(db.settings.customAccentEnabled){document.documentElement.style.setProperty('--green',db.settings.customAccent);document.documentElement.style.setProperty('--green2',db.settings.customAccent2);}
@@ -123,7 +122,7 @@
   }
   renderChrome=renderNavigation;
   function renderWorkspace() {
-    if(!appBooted&&!ui.sample)return;
+    if(!appBooted)return;
     const main=document.getElementById('main');
     const focus=document.activeElement;
     if(main.contains(focus)&&focus.matches('input[type="search"]')){ui.restoreQuery=[focus.selectionStart,focus.selectionEnd];}
@@ -139,18 +138,18 @@
   }
   render=renderWorkspace;
   function ensureDays(d,dates){
-    if(ui.sample){for(const date of dates){const k=d.id+':'+date;if(!liveLogs.has(k))liveLogs.set(k,F.log(d,date,liveAlerts));}return;}
     if(ui.refreshing||!LiveAPI.isEnabled()||!LiveAPI.config.adminToken)return;
     for(const date of dates){
-      const k=d.id+':'+date,exists=liveLogs.has(k),fresh=Date.now()-(liveFetchStamp.get('log:'+k)||0)<30000;
-      if((exists&&(date!==topDay(d)||fresh))||ui.queue.has(k)||ui.errors.has(k))continue;
+      const k=d.id+':'+date,stamp=liveFetchStamp.get('log:'+k);
+      const fresh=liveLogs.has(k)&&stamp&&(date!==topDay(d)||Date.now()-stamp<30000);
+      if(fresh||ui.queue.has(k)||ui.errors.has(k))continue;
       const run=Promise.resolve().then(()=>LiveAPI.loadLog(d.id,date)).catch(()=>{ui.errors.set(k,'Could not load this day.');})
         .finally(()=>{ui.queue.delete(k);if(state.page==='logs'&&ui.driver===d.id&&!window.NEKSUS_LOG_DRAFT_ACTIVE)render();});
       ui.queue.set(k,run);
     }
   }
   // Realtime subscription and the visible day loader share the same request cache.
-  LiveAPI.ensureVisibleData=async function(){if(ui.sample||!appBooted||state.page!=='logs'||!this.isEnabled()||!state.driverId)return;
+  LiveAPI.ensureVisibleData=async function(){if(!appBooted||state.page!=='logs'||!this.isEnabled()||!state.driverId)return;
     this.subscribeDriver(state.driverId);const d=driverById(state.driverId);if(d&&!window.NEKSUS_LOG_DRAFT_ACTIVE)ensureDays(d,visibleDates(d));};
   const oldDriverLoad=LiveAPI.loadDrivers.bind(LiveAPI);
   LiveAPI.loadDrivers=async function(){await oldDriverLoad();if(ui.driver&&driverById(ui.driver))state.driverId=ui.driver;};
@@ -159,14 +158,8 @@
     return Array.from({length:width},(_,i)=>dateMinus(ui.date,i)).filter(day=>day>=min);
   }
   const getDay=(d,date)=>liveLogs.get(d.id+':'+date);
-  function clocks(d){
-    if(!ui.sample)return hos(d,topDay(d));
-    // Saved counter snapshot at the sample's last dispatch update.
-    if(!d.index)return {break:349,drive:244,shift:285,cycle:2438};
-    return {break:406-d.index*11,drive:530-d.index*13,shift:637-d.index*18,cycle:3030-d.index*56};
-  }
   function renderClocks(d){
-    const h=clocks(d);
+    const h=hos(d,topDay(d));
     return '<div class="dl-clocks" aria-label="Remaining hours of service">'+[['break','Break',480],['drive','Drive',660],['shift','Shift',840],['cycle','Cycle',4200]].map(([k,label,max])=>{
       const missing=h.onlinePending||h[k]==null,amount=missing?0:Math.max(0,Math.min(100,h[k]/max*100));
       return '<div class="dl-clock clock-'+k+'" aria-label="'+label+' remaining '+(missing?'unavailable':hhmm(h[k]))+'"><svg viewBox="0 0 70 70" aria-hidden="true"><circle class="clock-track" cx="35" cy="35" r="30"/><circle class="clock-progress" cx="35" cy="35" r="30" pathLength="100" stroke-dasharray="'+amount+' 100"/></svg><div><strong>'+(missing?'—':hhmm(h[k]))+'</strong><span>'+label+'</span></div></div>';
@@ -199,7 +192,6 @@
   }
   function actualDay(d,date){
     const log=getDay(d,date);if(!log)return null;
-    if(ui.sample)return log;
     return {...log,segments:logSegments(d,date)};
   }
   function plot(d,date,log,issues) {
@@ -354,12 +346,16 @@
       (records.length?'':empty(viol?'No matching violations.':'No matching issues.',btn('reset','Reset filters')))+'</div>';
     const filters=select('Company','company',companyOptions(),ui.company)+select('Driver','driverFilter',[['all','All drivers'],...drivers.map(d=>[d.id,d.name])],ui.driverFilter)+
       select('Error type','error',[['all','Select error'],...choices('Error')],ui.error)+select('Warning type','warning',[['all','Select warning'],...choices('Warning')],ui.warning);
-    const notice=ui.sample?'':LiveAPI.alertLoadError?'<div class="queue-notice" role="status">Issue refresh failed.'+(liveFetchStamp.has('alerts')?' Showing the last received issues.':'')+'</div>':'';
-    const loading=!ui.sample&&!liveFetchStamp.has('alerts')&&!LiveAPI.alertLoadError;
+    const notice=LiveAPI.alertLoadError?'<div class="queue-notice" role="status">Issue refresh failed.'+(liveFetchStamp.has('alerts')?' Showing the last received issues.':'')+'</div>':'';
+    const loading=!liveFetchStamp.has('alerts')&&!LiveAPI.alertLoadError;
     const body=loading?empty('Loading issues…'):(LiveAPI.alertLoadError&&!liveFetchStamp.has('alerts')?'':table+pager(pg,'drivers'));
     return '<div class="page-pad queue-page">'+notice+'<div class="dl-filters queue-filters">'+filters+btn('reset',I('close')+' Reset','','reset-btn')+ib('refresh','refresh','Refresh issues',ui.refreshing?'disabled':'')+'</div>'+body+'</div>';
   }
   const textFilter=()=>'<label class="list-search">'+I('search')+'<input type="search" data-fleet-query placeholder="Search '+E(names[state.page].toLowerCase())+'" aria-label="Search '+E(names[state.page].toLowerCase())+'" value="'+E(ui.q)+'"></label>';
+  function addButton(kind){
+    if(!kind||(kind==='company'?!canAddCompany():!canWrite()))return '';
+    return '<button class="dl-btn accent" data-action="add-'+kind+'">'+I('plus')+' Add '+kind+'</button>';
+  }
   function directoryPage(){
     const page=state.page,drivers=scopeDrivers(),q=ui.q.trim().toLowerCase(),find=(...xs)=>xs.join(' ').toLowerCase().includes(q);
     let all,heads,row,add;
@@ -388,13 +384,13 @@
       row=d=>'<tr><td>'+driverLink(d)+'</td><td>'+E(d.carrier)+'</td><td>'+badge(d.status)+'</td><td class="num">'+E(d.truck||'—')+'</td><td>'+E(d.trailer||'—')+'</td><td>'+E(d.liveLocation||'—')+'</td><td><span class="device '+(d.connected?'ok':'')+'">'+I(d.connected?'signal':'wifiOff')+(d.connected?'Connected':'Offline')+'</span></td><td class="last">'+ib('open-driver','graph','View log','data-id="'+E(d.id)+'"')+'</td></tr>';
     }
     const pg=L.page(all,ui.page,ui.size);ui.page=pg.current;
-    const actions=add&&canWrite()?'<button class="dl-btn accent" data-action="add-'+add+'">'+I('plus')+' Add '+add+'</button>':'';
+    const actions=addButton(add);
     return '<div class="page-pad">'+pageTitle(names[page],actions)+'<div class="dl-filters">'+textFilter()+select('Company','company',companyOptions(),ui.company)+(page==='drivers'?select('Duty status','duty',[['all','All statuses'],...L.statuses.map(s=>[s,L.labels[s]])],ui.duty):'')+btn('reset',I('close')+' Reset','','reset-btn')+'</div>'+listTable(heads,pg.rows.map(row))+pager(pg)+'</div>';
   }
   function overviewPage(){
     const ds=scopeDrivers(),ids=new Set(ds.map(d=>d.id)),alerts=activeAlerts().filter(a=>ids.has(a.driverId));
     const numbers=[['users','Drivers',ds.length,'drivers'],['truck','Vehicles',liveVehicles.filter(v=>ui.company==='all'||v.companyId===ui.company).length,'fleet'],['graph','Driving',ds.filter(d=>d.status==='DR').length,'driving'],['alert','Open issues',alerts.length,'alerts']];
-    return '<div class="page-pad">'+pageTitle('Fleet overview',btn('company',I('building')+' Select company'))+'<div class="summary-metrics">'+numbers.map(([ic,t,n,p])=>btn('overview-link',I(ic)+'<span>'+t+'</span><b>'+n+'</b>','data-page="'+p+'"','metric')).join('')+'</div><div class="section-title"><h2>Drivers</h2>'+btn('nav','View all','data-page="drivers"','person-link')+'</div>'+
+    return '<div class="page-pad">'+pageTitle('Fleet overview',addButton('company')+addButton('driver')+btn('company',I('building')+' Select company'))+'<div class="summary-metrics">'+numbers.map(([ic,t,n,p])=>btn('overview-link',I(ic)+'<span>'+t+'</span><b>'+n+'</b>','data-page="'+p+'"','metric')).join('')+'</div><div class="section-title"><h2>Drivers</h2>'+btn('nav','View all','data-page="drivers"','person-link')+'</div>'+
       listTable(['Driver','Unit','Status','Last location','Company'],ds.slice(0,10).map(d=>'<tr><td>'+driverLink(d)+'</td><td>'+E(d.truck||'—')+'</td><td>'+badge(d.status)+'</td><td>'+E(d.liveLocation||'—')+'</td><td>'+E(d.carrier)+'</td></tr>'),'No assigned drivers.')+'</div>';
   }
   function transferPage(){
@@ -419,8 +415,8 @@
     const opts=[['dark','Graphite'],['light','Light'],['purple','Violet'],['orange','Amber'],['green','Forest'],['lime','Lime']];
     return '<div class="page-pad">'+pageTitle('Settings')+'<section class="dl-settings"><h2>Appearance</h2>'+select('Color theme','theme',opts,db.settings.theme)+
       '<div class="settings-row"><label><input type="checkbox" data-accent-enabled '+(db.settings.customAccentEnabled?'checked':'')+'> Use custom accents</label><label>Primary <input type="color" data-color="customAccent" value="'+E(db.settings.customAccent)+'"></label><label>Secondary <input type="color" data-color="customAccent2" value="'+E(db.settings.customAccent2)+'"></label></div>'+
-      '<h2>Account</h2><div class="settings-row"><span>'+E(ui.sample?'Sample fleet':currentOperatorName())+'</span>'+(ui.sample?sampleLogin:'<button class="dl-btn" data-action="eld-logout">Sign out</button>')+'</div>'+
-      (!ui.sample?'<h2>Connection</h2><div class="settings-row"><span>'+E(LiveAPI.status)+'</span><button class="dl-btn" data-action="live-api-config">Connection settings</button></div>':'')+'</section></div>';
+      '<h2>Account</h2><div class="settings-row"><span>'+E(currentOperatorName())+'</span>'+'<button class="dl-btn" data-action="eld-logout">Sign out</button>'+'</div>'+
+      '<h2>Connection</h2><div class="settings-row"><span>'+E(LiveAPI.status)+'</span><button class="dl-btn" data-action="live-api-config">Connection settings</button></div>'+'</section></div>';
   }
   function closeModal(){if(document.querySelector('#dialog-root .overlay'))closeDialog();}
   const definition=items=>'<dl class="detail-list">'+items.map(([k,v])=>'<div><dt>'+E(k)+'</dt><dd>'+E(v==null||v===''?'—':v)+'</dd></div>').join('')+'</dl>';
@@ -489,7 +485,7 @@
     state.company=id==='all'?'all':liveCompanies.find(c=>c.id===id)?.name||'all';
     if(state.page==='logs'){const roster=scopeDrivers(),d=roster.find(x=>x.id===ui.driver)||roster[0];ui.driver=d?.id||'';setRoute('logs',{driverId:ui.driver,date:d?topDay(d):'',view:ui.view});}else render();
   }
-  function exportFile(name,heads,rows){downloadText((ui.sample?'Sample_':'')+'Dealer_ELD_'+name+'.csv','\ufeff'+[heads,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');}
+  function exportFile(name,heads,rows){downloadText('Dealer_ELD_'+name+'.csv','\ufeff'+[heads,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8');}
   async function exportLogsHere(){
     const d=driverById(ui.driver);if(!d)return;
     const dates=visibleDates(d);ensureDays(d,dates);await Promise.allSettled(dates.map(dt=>ui.queue.get(d.id+':'+dt)).filter(Boolean));
@@ -507,7 +503,6 @@
   }
   async function refresh(){
     if(ui.refreshing)return;
-    if(ui.sample){liveLogs.clear();render();toast('Sample records refreshed.');return;}
     ui.refreshing=true;render();
     try{
       const d=driverById(ui.driver);
@@ -517,7 +512,9 @@
       toast('Records refreshed.');
     }catch{toast('Refresh failed. Check the connection and retry.',true);}finally{ui.refreshing=false;render();}
   }
-  function showAccount(){showModal(ui.sample?'Sample fleet':currentOperatorName(),ui.sample?'<p class="modal-message">You are viewing read-only sample records. Sign in to open your fleet.</p>':definition([['Role',CURRENT_WEB_USER?.role],['Username',CURRENT_WEB_USER?.username]]),ui.sample?sampleLogin:'<button class="dl-btn" data-action="eld-logout">Sign out</button>');}
+  function showAccount(){
+    showModal(currentOperatorName(),definition([['Role',CURRENT_WEB_USER?.role],['Username',CURRENT_WEB_USER?.username]]),'<button class="dl-btn" data-action="eld-logout">Sign out</button>');
+  }
   document.addEventListener('click',async ev=>{
     const b=ev.target.closest?.('[data-dl]');if(!b||b.disabled)return;
     if(b.tagName==='A'&&(ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey))return;
@@ -573,20 +570,11 @@
   document.addEventListener('input',ev=>{if(ev.target.hasAttribute('data-fleet-query')){ui.q=ev.target.value;ui.page=1;render();}});
   document.addEventListener('keydown',ev=>{
     if(ev.key==='Escape'&&ui.mobileNav){ui.mobileNav=false;renderNavigation();}
-    if((ev.key.toLowerCase()==='k'&&(ev.ctrlKey||ev.metaKey)||ev.key==='/'&&!ev.target.closest('input,textarea,select,[contenteditable]'))&&(ui.sample||appBooted)){
+    if((ev.key.toLowerCase()==='k'&&(ev.ctrlKey||ev.metaKey)||ev.key==='/'&&!ev.target.closest('input,textarea,select,[contenteditable]'))&&appBooted){
       ev.preventDefault();ev.stopImmediatePropagation();choose('search');return;
     }
     if(['Enter',' '].includes(ev.key)&&ev.target.matches?.('rect.read-hit')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));}
   },true);
   document.addEventListener('click',ev=>{if(ui.mobileNav&&!ev.target.closest('#sidebar,[data-dl="navigation"]')){ui.mobileNav=false;renderNavigation();}},true);
-  // Only the hosted walkthrough or an explicit sample link opens fictional records.
-  let session='';try{session=sessionStorage.getItem(AUTH_SESSION_KEY)||'';}catch{}
-  const sample=params.get('mode')==='sample'||(!session&&params.get('mode')!=='live'&&document.documentElement.dataset.entry==='sample');
-  if(sample){
-    ui.sample=true;const data=F.roster();
-    db.drivers=data.drivers;liveCompanies=data.companies;liveVehicles=data.vehicles;liveAlerts=data.alerts;CARRIERS.splice(0,CARRIERS.length,...liveCompanies.map(c=>c.name));
-    LiveAPI.config.enabled=false;LiveAPI.config.adminToken='';LiveAPI.config.token='';
-    document.body.classList.remove('auth-locked');document.getElementById('auth-root').innerHTML='';
-    window.addEventListener('hashchange',readRoute);readRoute();
-  }else AuthGate.start();
+  AuthGate.start();
 })();
