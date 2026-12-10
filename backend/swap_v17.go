@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"time"
 )
@@ -32,15 +34,34 @@ func retimeSwap(blocks []swapBlock, first, second, wanted int) ([]swapBlock, err
 func (s *Server) handleAdminSwap(w http.ResponseWriter, r *http.Request) {
 	id, date := r.PathValue("id"), r.PathValue("date")
 	var in struct {
-		First          string `json:"first_segment_id"`
-		Second         string `json:"second_segment_id"`
-		SecondDate     string `json:"second_date"`
-		Wanted         int    `json:"first_result_seconds"`
-		FirstRevision  int64  `json:"first_revision"`
-		SecondRevision int64  `json:"second_revision"`
+		First           string `json:"first_segment_id"`
+		Second          string `json:"second_segment_id"`
+		SecondDate      string `json:"second_date"`
+		Wanted          int    `json:"first_result_seconds"`
+		FirstRevision   int64  `json:"first_revision"`
+		SecondRevision  int64  `json:"second_revision"`
+		SegmentAID      string `json:"segment_a_id"`
+		SegmentBID      string `json:"segment_b_id"`
+		FromSegmentID   string `json:"from_segment_id"`
+		TransferSeconds int    `json:"transfer_seconds"`
 	}
 	if err := decodeJSON(r, &in); err != nil {
 		writeError(w, 400, "invalid JSON")
+		return
+	}
+	// Only explicitly legacy requests use the old same-day implementation.
+	// The current request format, including same-day swaps, uses v17.
+	if in.SecondDate == "" && in.FirstRevision == 0 && in.SecondRevision == 0 &&
+		(in.SegmentAID != "" || in.SegmentBID != "" || in.TransferSeconds != 0 || in.FromSegmentID != "") {
+		payload, err := json.Marshal(in)
+		if err != nil {
+			writeError(w, 400, "invalid legacy swap request")
+			return
+		}
+		legacy := r.Clone(r.Context())
+		legacy.Body = io.NopCloser(bytes.NewReader(payload))
+		legacy.ContentLength = int64(len(payload))
+		s.handleLegacyAdminSwap(w, legacy)
 		return
 	}
 	if in.SecondDate == "" {

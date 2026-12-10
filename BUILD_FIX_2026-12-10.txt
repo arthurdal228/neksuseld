@@ -1,0 +1,19 @@
+Backend deployment hotfix
+
+Changed:
+- backend/mobile.go: rename the old duplicate method to handleLegacyAdminSwap.
+- backend/swap_v17.go: retain v17 as the registered handler; route explicit legacy v12 transfer payloads to the old same-day implementation.
+- backend/go.mod: go mod tidy added indirect dependencies (go.sum retained or refreshed).
+
+The existing /v1/admin/drivers/{id}/logs/{date}/swap route is unchanged.
+Frontend, Android, Control, migrations and Render settings are unchanged.
+
+Validation on Go 1.23.12:
+PASS go mod tidy
+PASS go test -v ./... (5 unit tests passed)
+PASS go build -o /tmp/neksus-api .
+SKIP TestV17DatabaseFlow: no disposable PostgreSQL URL configured.
+Not deployed to GitHub or Render.
+
+Deployment: replace the changed backend files in your repository, commit and push to main.
+Render build command remains: go mod tidy && go build -o neksus-api .
