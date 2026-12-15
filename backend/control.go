@@ -220,12 +220,12 @@ func (s *Server) webMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	companies := []CompanyResponse{}
-	rows, err := s.db.Query(r.Context(), `SELECT c.id::text,c.name,c.usdot,count(d.id)::int FROM companies c LEFT JOIN drivers d ON d.company_id=c.id AND d.active=true GROUP BY c.id,c.name,c.usdot ORDER BY c.name`)
+	rows, err := s.db.Query(r.Context(), `SELECT c.id::text,c.name,c.usdot,c.address,c.timezone,c.phone,c.active,count(d.id)::int FROM companies c LEFT JOIN drivers d ON d.company_id=c.id AND d.active=true GROUP BY c.id,c.name,c.usdot ORDER BY c.name`)
 	if err == nil {
 		defer rows.Close()
 		for rows.Next() {
 			var c CompanyResponse
-			if rows.Scan(&c.ID, &c.Name, &c.USDOT, &c.DriverCount) == nil && i.companyAllowed(c.ID) {
+			if rows.Scan(&c.ID, &c.Name, &c.USDOT, &c.Address, &c.Timezone, &c.Phone, &c.Active, &c.DriverCount) == nil && i.companyAllowed(c.ID) {
 				companies = append(companies, c)
 			}
 		}

@@ -204,8 +204,7 @@ BEGIN
             'table', TG_TABLE_NAME,
             'op', TG_OP,
             'driver_id', driver_value,
-            'id', id_value,
-            'log_date', COALESCE(row_new->>'log_date', row_old->>'log_date')
+            'id', id_value
         )::text
     );
     IF TG_OP = 'DELETE' THEN
@@ -252,10 +251,6 @@ CREATE TABLE IF NOT EXISTS log_edit_batches (
 
 CREATE INDEX IF NOT EXISTS log_edit_batches_driver_date_idx
     ON log_edit_batches(driver_id, log_date, created_at DESC);
-
-ALTER TABLE log_edit_batches ADD COLUMN IF NOT EXISTS operation_id UUID;
-CREATE INDEX IF NOT EXISTS log_edit_batches_operation_idx
-    ON log_edit_batches(driver_id, operation_id) WHERE operation_id IS NOT NULL;
 
 DROP TRIGGER IF EXISTS trg_notify_log_edit_batches ON log_edit_batches;
 CREATE TRIGGER trg_notify_log_edit_batches AFTER INSERT OR UPDATE OR DELETE ON log_edit_batches
@@ -431,3 +426,15 @@ UPDATE drivers d
 SET vehicle_id=v.id
 FROM vehicles v
 WHERE d.vehicle_id IS NULL AND d.company_id=v.company_id AND d.truck_unit=v.unit_number;
+
+-- NEKSUS 17. Company directory metadata does not change driver or account access.
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS timezone TEXT NOT NULL DEFAULT '';
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE companies ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE TABLE IF NOT EXISTS web_edit_sessions (
+    driver_id TEXT PRIMARY KEY REFERENCES drivers(id) ON DELETE CASCADE,
+    owner_name TEXT NOT NULL,
+    tab_id TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL
+);

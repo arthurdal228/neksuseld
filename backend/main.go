@@ -53,7 +53,6 @@ type notifyPayload struct {
 	Op       string `json:"op"`
 	DriverID string `json:"driver_id"`
 	ID       string `json:"id"`
-	LogDate  string `json:"log_date"`
 }
 
 type contextKey string
@@ -64,6 +63,10 @@ var driverUsernamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]{4,40}$`)
 var usdotPattern = regexp.MustCompile(`^[0-9]{1,8}$`)
 
 type CompanyResponse struct {
+	Address string `json:"address"`
+	Timezone string `json:"timezone"`
+	Phone string `json:"phone"`
+	Active bool `json:"active"`
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	USDOT       string `json:"usdot"`
@@ -220,7 +223,6 @@ type DriveSessionResponse struct {
 }
 
 type AlertResponse struct {
-	LogDate    string `json:"log_date,omitempty"`
 	ID         string `json:"id"`
 	DriverID   string `json:"driver_id"`
 	Kind       string `json:"kind"`
@@ -312,6 +314,11 @@ func main() {
 	mux.HandleFunc("GET /v1/ws", s.handleWS)
 
 	mux.Handle("GET /v1/admin/session", s.adminAuth(http.HandlerFunc(s.handleAdminSession)))
+	mux.Handle("PUT /v1/admin/companies/{id}/status", s.adminAuth(http.HandlerFunc(s.directoryStatus)))
+	mux.Handle("GET /v1/drivers/{id}/days", s.readAuth(http.HandlerFunc(s.directoryDays)))
+	mux.Handle("PUT /v1/admin/drivers/{id}/editor", s.adminAuth(http.HandlerFunc(s.directoryLease)))
+	mux.Handle("DELETE /v1/admin/drivers/{id}/editor", s.adminAuth(http.HandlerFunc(s.directoryLease)))
+	mux.Handle("POST /v1/admin/drivers/{id}/logs/{date}/annotations", s.adminAuth(http.HandlerFunc(s.directoryNotes)))
 	mux.Handle("POST /v1/admin/companies", s.adminAuth(http.HandlerFunc(s.handleAdminCompany)))
 	mux.Handle("POST /v1/admin/drivers", s.adminAuth(http.HandlerFunc(s.handleAdminDriver)))
 	mux.Handle("POST /v1/admin/vehicles", s.adminAuth(http.HandlerFunc(s.handleAdminVehicle)))
@@ -390,7 +397,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 				w.Header().Set("Vary", "Origin")
 			}
 		}
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Edit-Session")
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
@@ -442,7 +449,7 @@ func (s *Server) adminAuth(next http.Handler) http.Handler {
 		ctx := context.WithValue(r.Context(), webIdentityContextKey, i)
 		cw := &statusCaptureWriter{ResponseWriter: w}
 		next.ServeHTTP(cw, r.WithContext(ctx))
-		if !i.Legacy && cw.status < 400 {
+		if !i.Legacy && cw.status < 400 && !strings.HasSuffix(r.URL.Path, "/editor") {
 			companyID := ""
 			if driverID != "" {
 				companyID, _ = s.driverCompanyID(r.Context(), driverID)
@@ -611,7 +618,7 @@ LIMIT $1`, limit)
 
 func (s *Server) handleCompanies(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.db.Query(r.Context(), `
-SELECT c.id::text,c.name,c.usdot,count(d.id)::int
+SELECT c.id::text,c.name,c.usdot,c.address,c.timezone,c.phone,c.active,count(d.id)::int
 FROM companies c
 LEFT JOIN drivers d ON d.company_id=c.id AND d.active=true
 GROUP BY c.id,c.name,c.usdot
@@ -624,7 +631,7 @@ ORDER BY c.name`)
 	out := []CompanyResponse{}
 	for rows.Next() {
 		var c CompanyResponse
-		if err := rows.Scan(&c.ID, &c.Name, &c.USDOT, &c.DriverCount); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.USDOT, &c.Address, &c.Timezone, &c.Phone, &c.Active, &c.DriverCount); err != nil {
 			writeError(w, 500, err.Error())
 			return
 		}
@@ -641,10 +648,7 @@ func (s *Server) handleAdminCompany(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "manager access required")
 		return
 	}
-	var in struct {
-		Name  string `json:"name"`
-		USDOT string `json:"usdot"`
-	}
+	var in CompanyResponse
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10)).Decode(&in); err != nil {
 		writeError(w, 400, "invalid JSON")
 		return
@@ -659,12 +663,20 @@ func (s *Server) handleAdminCompany(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 400, "USDOT must contain 1-8 digits")
 		return
 	}
+	in.Address, in.Timezone, in.Phone = strings.TrimSpace(in.Address), strings.TrimSpace(in.Timezone), strings.TrimSpace(in.Phone)
+	if in.Address == "" || len(in.Address)>300 || !regexp.MustCompile(`^\+?[0-9 ()-]{7,25}$`).MatchString(in.Phone) || len(regexp.MustCompile(`[0-9]`).FindAllString(in.Phone,-1))<7 {
+		writeError(w,400,"enter a company address and phone number")
+		return
+	}
+	if _, err := time.LoadLocation(in.Timezone); err != nil || in.Timezone=="" || in.Timezone=="Local" {
+		writeError(w,400,"invalid company timezone")
+		return
+	}
 	var c CompanyResponse
 	err := s.db.QueryRow(r.Context(), `
-INSERT INTO companies(name,usdot)
-VALUES($1,$2)
-ON CONFLICT(name) DO UPDATE SET usdot=EXCLUDED.usdot WHERE companies.usdot=''
-RETURNING id::text,name,usdot`, in.Name, in.USDOT).Scan(&c.ID, &c.Name, &c.USDOT)
+INSERT INTO companies(name,usdot,address,timezone,phone)
+VALUES($1,$2,$3,$4,$5)
+RETURNING id::text,name,usdot,address,timezone,phone,active`, in.Name,in.USDOT,in.Address,in.Timezone,in.Phone).Scan(&c.ID,&c.Name,&c.USDOT,&c.Address,&c.Timezone,&c.Phone,&c.Active)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) || strings.Contains(strings.ToLower(err.Error()), "usdot") || strings.Contains(strings.ToLower(err.Error()), "duplicate key") {
 			writeError(w, http.StatusConflict, "company name or USDOT already exists")
@@ -802,13 +814,8 @@ func (s *Server) handleAlerts(w http.ResponseWriter, r *http.Request) {
 		status = "open"
 	}
 	rows, err := s.db.Query(r.Context(), `
-SELECT a.id::text, COALESCE(a.driver_id,''), a.kind, a.priority, a.title, a.detail,
-       a.event_id, a.status, a.owner, a.resolution, COALESCE(to_char(e.log_date,'YYYY-MM-DD'),'')
-FROM alerts a
-LEFT JOIN eld_events e ON e.driver_id = a.driver_id AND e.id = CASE
-    WHEN a.event_id ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-    THEN a.event_id::uuid END
-WHERE a.status=$1 ORDER BY a.created_at DESC LIMIT 1000`, status)
+SELECT id::text, COALESCE(driver_id,''), kind, priority, title, detail, event_id, status, owner, resolution
+FROM alerts WHERE status=$1 ORDER BY created_at DESC LIMIT 1000`, status)
 	if err != nil {
 		writeError(w, 500, err.Error())
 		return
@@ -818,7 +825,7 @@ WHERE a.status=$1 ORDER BY a.created_at DESC LIMIT 1000`, status)
 	for rows.Next() {
 		var a AlertResponse
 		if err := rows.Scan(&a.ID, &a.DriverID, &a.Kind, &a.Priority, &a.Title, &a.Detail,
-			&a.EventID, &a.Status, &a.Owner, &a.Resolution, &a.LogDate); err != nil {
+			&a.EventID, &a.Status, &a.Owner, &a.Resolution); err != nil {
 			writeError(w, 500, err.Error())
 			return
 		}
@@ -1093,9 +1100,14 @@ func (s *Server) handleDriverLog(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if err := s.ensureDriverDayContinuity(r.Context(), id, date, timezone); err != nil {
-		writeError(w, 500, err.Error())
-		return
+	// Viewing an older log must never materialize or modify a historical segment.
+	loc, locErr := time.LoadLocation(timezone)
+	if locErr != nil { loc = time.UTC }
+	if date == time.Now().In(loc).Format("2006-01-02") {
+		if err := s.ensureDriverDayContinuity(r.Context(), id, date, timezone); err != nil {
+			writeError(w, 500, err.Error())
+			return
+		}
 	}
 	segs, err := scanSegments(r.Context(), s.db, id, date)
 	if err != nil {
@@ -2484,10 +2496,9 @@ func (s *Server) handleAdminRangeEdit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
-	if err = lockDriver(r.Context(), tx, driverID); err != nil {
-		writeError(w, 500, err.Error())
-		return
-	}
+	if !checkEditSession(w,r,tx) { return }
+	in.Operator = identityFromContext(r.Context()).Username
+
 	beforeRaw, err := s.scanSegmentsTx(r.Context(), tx, driverID, date)
 	if err != nil {
 		writeError(w, 500, err.Error())
@@ -2550,16 +2561,16 @@ func (s *Server) handleAdminLogUndo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback(r.Context())
-	if err = lockDriver(r.Context(), tx, driverID); err != nil {
-		writeError(w, 500, err.Error())
-		return
-	}
-	var batchID, beforeJSON string
-	var operationID *string
+	if !checkEditSession(w,r,tx) { return }
+	in.Operator = identityFromContext(r.Context()).Username
+
+	var batchID string
+	var beforeJSON string
+	var startMinute, endMinute int
 	err = tx.QueryRow(r.Context(), `
-SELECT id::text,before_segments::text,operation_id::text
+SELECT id::text,before_segments::text,start_minute,end_minute
 FROM log_edit_batches WHERE driver_id=$1 AND log_date=$2 AND undone_at IS NULL
-ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, driverID, date).Scan(&batchID, &beforeJSON, &operationID)
+ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, driverID, date).Scan(&batchID, &beforeJSON, &startMinute, &endMinute)
 	if errors.Is(err, pgx.ErrNoRows) {
 		writeError(w, 409, "there is no edit to undo for this day")
 		return
@@ -2568,25 +2579,16 @@ ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, driverID, date).Scan(&batchID, &be
 		writeError(w, 500, err.Error())
 		return
 	}
-	if operationID != nil {
-		err = s.undoSwapTx(r.Context(), tx, driverID, *operationID, in.Operator)
-		if errors.Is(err, errSwapChanged) {
-			writeError(w, http.StatusConflict, err.Error())
-			return
-		}
-	} else {
-		var before []SegmentResponse
-		if err := json.Unmarshal([]byte(beforeJSON), &before); err != nil {
-			writeError(w, 500, "stored edit snapshot is invalid")
-			return
-		}
-		if err := s.replaceDaySegmentsTx(r.Context(), tx, driverID, date, before, current && len(before) > 0 && before[len(before)-1].EndMinute == nil); err != nil {
-			writeError(w, 500, err.Error())
-			return
-		}
-		_, err = tx.Exec(r.Context(), `UPDATE log_edit_batches SET undone_at=now(),undone_by=$2 WHERE id=$1::uuid`, batchID, in.Operator)
+	var before []SegmentResponse
+	if err := json.Unmarshal([]byte(beforeJSON), &before); err != nil {
+		writeError(w, 500, "stored edit snapshot is invalid")
+		return
 	}
-	if err != nil {
+	if err := s.replaceDaySegmentsTx(r.Context(), tx, driverID, date, before, current && len(before) > 0 && before[len(before)-1].EndMinute == nil); err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	if _, err := tx.Exec(r.Context(), `UPDATE log_edit_batches SET undone_at=now(),undone_by=$2 WHERE id=$1::uuid`, batchID, in.Operator); err != nil {
 		writeError(w, 500, err.Error())
 		return
 	}
@@ -2907,8 +2909,8 @@ func (s *Server) handleDBNotification(ctx context.Context, p notifyPayload) {
 		if h, err := s.queryHOS(ctx, p.DriverID); err == nil {
 			s.hub.broadcast(map[string]any{"type": "driver.hos.updated", "driver_id": p.DriverID, "company_id": companyID, "data": h})
 		}
-	case "duty_segments", "eld_events", "log_edit_batches":
-		s.hub.broadcast(map[string]any{"type": "driver.log.updated", "driver_id": p.DriverID, "company_id": companyID, "log_date": p.LogDate})
+	case "duty_segments", "eld_events":
+		s.hub.broadcast(map[string]any{"type": "driver.log.updated", "driver_id": p.DriverID, "company_id": companyID})
 	case "alerts":
 		s.hub.broadcast(map[string]any{"type": "alerts.updated"})
 	case "driver_alarms":
