@@ -1269,6 +1269,7 @@ body.nav-compact{--sidebar:60px}
 html[data-theme] body.nav-compact .sidebar{padding:14px 8px 12px}
 html[data-theme] body.nav-compact .nav{margin-top:16px}
 html[data-theme] body.nav-compact .nav a{padding:10px;border-radius:8px}
+html[data-theme] .sidebar-bottom{margin-top:auto}
 html[data-theme] .topbar{height:54px;padding:0 18px;gap:12px;background:var(--side)}
 .top-title{font-size:14px;font-weight:650;white-space:nowrap}
 .top-spacer{flex:1}
@@ -1291,22 +1292,34 @@ html[data-theme] .nx-editor .stack-hos-item .stack-hos-time{font-size:16px;font-
 html[data-theme] .nx-editor .stack-hos-item small{font-size:10px;font-weight:650;letter-spacing:0;text-transform:none;color:var(--ring);margin-top:2px}
 html[data-theme] .stack-driver-compact .stack-driver-top-actions .btn{height:30px;min-height:30px;padding:0 11px;font-size:12px}
 html[data-theme] .stack-driver-compact .stack-driver-quick{max-width:260px;gap:4px}
-html[data-theme] .stack-driver-compact .stack-driver-quick .stack-trip-btn{height:24px;font-size:12px}
+html[data-theme] .stack-driver-compact .stack-driver-quick .stack-trip-btn{height:24px;gap:8px;padding:0}
+html[data-theme] .stack-driver-compact .stack-trip-btn span{display:inline;font-size:12.5px;color:var(--muted)}
+html[data-theme] .stack-driver-compact .stack-trip-btn b{max-width:170px;font-family:inherit;font-size:13px;font-weight:600;line-height:1.2;color:var(--text)}
+html[data-theme] .stack-driver-compact .stack-trip-btn>.icon{width:14px;height:14px;color:var(--accent)}
+html[data-theme] .stack-driver-compact .stack-quick-pen .icon{color:var(--accent)}
 html[data-theme] .stack-driver-compact .stack-driver-subline{font-size:12.5px}
 
 /* Toolbar: one row, editing tools on the left, view tools and the day range on the right. */
-html[data-theme] .nx-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px;padding:8px 16px;background:var(--panel);border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
-.nx-tools-group{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:34px}
-html[data-theme] .nx-tools .nx-btn{height:34px;padding:0 11px;gap:7px;font-size:13px;font-weight:550;background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:7px;box-shadow:none}
+html[data-theme] .nx-tools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px;padding:7px 12px 7px 16px;background:var(--panel);border:1px solid var(--border);border-top:0;border-radius:0 0 10px 10px}
+.nx-tools-group{display:flex;align-items:center;flex-wrap:wrap;gap:2px;min-height:32px}
+html[data-theme] .nx-tools .nx-btn{height:32px;padding:0 10px;gap:7px;font-size:13px;font-weight:550;background:transparent;color:var(--text);border:1px solid transparent;border-radius:7px;box-shadow:none}
+html[data-theme] .nx-tools .nx-btn .icon{width:16px;height:16px;color:var(--muted)}
 html[data-theme] .nx-tools .nx-btn:hover:not(:disabled){background:var(--panel3)}
+html[data-theme] .nx-tools .nx-btn:hover:not(:disabled) .icon{color:var(--text)}
 html[data-theme] .nx-tools .nx-btn:disabled{opacity:.55;cursor:default}
-html[data-theme] .nx-tools .nx-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-html[data-theme] .nx-tools .nx-btn[data-ed=session]:not(.primary){color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
-html[data-theme] .nx-tools .nx-icon{width:34px;padding:0;color:var(--muted)}
-html[data-theme] .nx-tools .nx-icon:hover:not(:disabled){color:var(--text)}
-html[data-theme] .nx-tools .nx-alerts{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--border));background:color-mix(in srgb,var(--red) 9%,var(--panel))}
-html[data-theme] .nx-tools .nx-note{margin:0 0 0 4px;font-size:12.5px}
-.nx-range{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 9px;border:1px solid var(--border);border-radius:7px;background:var(--panel2);color:var(--muted)}
+html[data-theme] .nx-tools .nx-icon{width:32px;padding:0}
+html[data-theme] .nx-tools .nx-alerts{color:var(--red);font-variant-numeric:tabular-nums}
+html[data-theme] .nx-tools .nx-alerts .icon{color:var(--red)}
+html[data-theme] .nx-tools .nx-session{margin-left:4px;padding:0 13px;color:var(--accent);border-color:color-mix(in srgb,var(--accent) 50%,var(--border))}
+html[data-theme] .nx-tools .nx-session .icon{color:inherit}
+html[data-theme] .nx-tools .nx-btn.primary,html[data-theme] .nx-tools .nx-btn.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html[data-theme] .nx-tools .nx-btn.primary .icon{color:inherit}
+.nx-sep{width:1px;height:18px;margin:0 5px;background:var(--border)}
+.nx-mode{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.nx-mode i{width:7px;height:7px;border-radius:50%;background:var(--subtle)}
+.nx-mode.on{color:var(--text)}.nx-mode.on i{background:var(--green2)}
+.nx-mode.warn{color:var(--amber)}.nx-mode.warn i{background:var(--amber)}
+.nx-range{display:inline-flex;align-items:center;gap:6px;height:32px;margin-left:4px;padding:0 9px;border:1px solid var(--border);border-radius:7px;background:var(--bg);color:var(--muted)}
 .nx-range .icon{width:15px;height:15px}
 .nx-range input{height:30px;border:0;background:none;color:var(--text);font:inherit;font-size:13px;font-variant-numeric:tabular-nums;padding:0;width:118px}
 .nx-range input:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
@@ -1315,17 +1328,31 @@ html[data-theme] .nx-tools .nx-note{margin:0 0 0 4px;font-size:12.5px}
 html[data-theme] .stack-log-list{gap:10px;margin-top:0}
 html[data-theme] .nx-editor .stack-day{border-radius:10px}
 html[data-theme] .nx-editor .stack-day-head{min-height:44px;padding:7px 12px 7px 16px;gap:10px;flex-wrap:wrap;align-items:center}
-html[data-theme] .stack-day-date{font-family:inherit;font-size:15px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
-html[data-theme] .stack-meta-chip{font-size:12px;padding:3px 8px;gap:6px;border-radius:6px;border-color:transparent;background:var(--panel2)}
-html[data-theme] .stack-meta-chip .icon{width:14px;height:14px}
-html[data-theme] .stack-meta-chip.today{background:color-mix(in srgb,var(--accent) 14%,transparent)}
-html[data-theme] .stack-meta-chip.today strong{color:var(--accent)}
+html[data-theme] .stack-day-date{display:inline-flex;align-items:baseline;gap:7px;font-family:inherit;font-size:14.5px;font-weight:650;line-height:1.2;white-space:nowrap}
+html[data-theme] .stack-day-date small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.stack-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:5px;font-size:11.5px;font-weight:650}
+.stack-tag.today{color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.stack-tag.edited{color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,transparent)}
+html[data-theme] .stack-day-meta{gap:0;margin-left:6px}
+.stack-meta-item{display:inline-flex;align-items:baseline;gap:6px;padding:0 12px;border-left:1px solid var(--border);font-size:12.5px;white-space:nowrap}
+.stack-meta-item small{font-size:11.5px;color:var(--subtle)}
+.stack-meta-item b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+html[data-theme] .stack-day-meta .stack-tag{margin-left:10px}
 html[data-theme] .stack-day-actions{margin-left:auto;width:auto;gap:4px}
-html[data-theme] .stack-day-actions .btn.small{height:28px;min-height:28px;font-size:12px;padding:0 9px}
+html[data-theme] .stack-day-actions .btn.small{height:28px;min-height:28px;font-size:12.5px;font-weight:550;padding:0 9px;gap:6px;border-color:transparent;background:transparent;color:var(--muted)}
+html[data-theme] .stack-day-actions .btn.small:hover,html[data-theme] .stack-day-actions .btn.small.active{background:var(--panel3);color:var(--text)}
+html[data-theme] .stack-day-actions .icon-btn{border-color:transparent;background:transparent;color:var(--muted)}
 html[data-theme] .stack-day-actions .icon-btn{width:28px;height:28px}
-html[data-theme] .stack-graph-wrap{padding:4px 8px 2px;background:none}
+html[data-theme] .stack-day.edited{box-shadow:none}
+html[data-theme] .stack-edit-history{padding:7px 16px;font-size:11.5px;gap:6px}
+html[data-theme] .stack-history-chip{border:0;background:none;padding:0;color:var(--subtle)}
+html[data-theme] .stack-history-chip+.stack-history-chip:before{content:'·';margin-right:6px}
+html[data-theme] .stack-graph-wrap{padding:6px 8px 8px;background:none}
+html[data-theme] .stack-log-svg text{font-size:11px;font-family:inherit;font-variant-numeric:tabular-nums}
+html[data-theme] .nx-editor .stack-log-svg path.nx-duty{stroke-width:2.2}
+html[data-theme] .stack-status-band{opacity:.07}
 html[data-theme] .stack-log-svg{min-height:0}
-.stack-skeleton{display:flex;align-items:center;justify-content:center;gap:6px;aspect-ratio:1485/212;color:var(--muted);font-size:13px}
+.stack-skeleton{display:flex;align-items:center;justify-content:center;gap:6px;aspect-ratio:1485/196;color:var(--muted);font-size:13px}
 .stack-day.pending .stack-skeleton{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--panel3) 55%,transparent),transparent);background-size:200% 100%;animation:v18-shimmer 1.6s linear infinite}
 @keyframes v18-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
 @media(prefers-reduced-motion:reduce){.stack-day.pending .stack-skeleton{animation:none}}
@@ -1342,6 +1369,12 @@ html[data-theme] .stack-log-svg{min-height:0}
 .theme-swatch i:nth-child(1){width:45%}.theme-swatch i:nth-child(2){width:80%}.theme-swatch i:nth-child(3){width:62%}
 .theme-swatch-dark{background:#0c0e11}.theme-swatch-dark i{background:#272c35}.theme-swatch-dark i:nth-child(1){background:#5b9dff}
 .theme-swatch-light{background:#f5f6f8}.theme-swatch-light i{background:#dde1e6}.theme-swatch-light i:nth-child(1){background:#1f6feb}
+
+/* Sign-in. */
+html[data-theme] .auth-card{width:min(380px,100%);border-radius:12px;box-shadow:var(--shadow)}
+html[data-theme] .auth-card-head{flex-direction:column;gap:12px;padding:28px 24px 6px;border-bottom:0}
+html[data-theme] .auth-card-head h1{font-size:18px;letter-spacing:0;font-weight:650}
+html[data-theme] .auth-card-body{padding:14px 24px 24px}
 </style>
 <script id="neksus-v9-log-editor-js">
 (()=>{
@@ -1383,13 +1416,13 @@ function stackGraph(d,date,segs,events){const end=stackDayEnd(d,date),stats=stac
  const boundaries=stackSwapState.active?'':segs.slice(1).map((s,i)=>{const idx=i+1,x=stackX(s.start);return `<line class="stack-boundary-visible" x1="${x}" x2="${x}" y1="${STACK_GRAPH.top}" y2="${STACK_GRAPH.bottom}" stroke="var(--subtle)" stroke-dasharray="2 3"/><rect class="stack-boundary-hit" data-stack-boundary="${idx}" x="${x-6}" y="${STACK_GRAPH.top}" width="12" height="${STACK_GRAPH.bottom-STACK_GRAPH.top}"><title>Drag transition</title></rect>`}).join('');
  const inter=stackIntermediatePoints(segs,events).map(e=>`<circle class="stack-intermediate" cx="${stackX(e.minute)}" cy="${STACK_GRAPH.y.DR}" r="4"><title>${time12(e.minute)} · ${esc(e.location||'Intermediate location')} · ${Number(e.odo||0).toFixed(0)} mi</title></circle>`).join('');
  const violations=events.filter(e=>e.flag).map(e=>`<path class="stack-violation-marker" d="M${stackX(e.minute)-5} 24 L${stackX(e.minute)+5} 24 L${stackX(e.minute)} 34 Z"><title>${esc(e.note||'Flagged event')}</title></path>`).join('');
- const future=date===driverCurrentDate(d)?`<rect x="${stackX(end)}" y="${STACK_GRAPH.top}" width="${stackX(1440)-stackX(end)}" height="${STACK_GRAPH.bottom-STACK_GRAPH.top}" fill="var(--bg)" opacity=".55" pointer-events="none"/><line class="stack-current-line" x1="${stackX(end)}" x2="${stackX(end)}" y1="22" y2="190"/>`:'';
+ const future=date===driverCurrentDate(d)?`<rect x="${stackX(end)}" y="${STACK_GRAPH.top}" width="${stackX(1440)-stackX(end)}" height="${STACK_GRAPH.bottom-STACK_GRAPH.top}" fill="var(--bg)" opacity=".55" pointer-events="none"/><line class="stack-current-line" x1="${stackX(end)}" x2="${stackX(end)}" y1="22" y2="${STACK_GRAPH.bottom}"/>`:'';
  let selection='';if(!stackSwapState.active&&stackSelection&&stackSelection.driverId===d.id&&stackSelection.date===date){const a=stackSelection.start,b=stackSelection.end;selection=`<rect class="stack-selection stack-draft-visual" x="${stackX(a)}" y="${STACK_GRAPH.top}" width="${Math.max(2,stackX(b)-stackX(a))}" height="${STACK_GRAPH.bottom-STACK_GRAPH.top}"/><line class="stack-selection-edge stack-draft-visual" x1="${stackX(a)}" x2="${stackX(a)}" y1="${STACK_GRAPH.top}" y2="${STACK_GRAPH.bottom}"/><line class="stack-selection-edge stack-draft-visual" x1="${stackX(b)}" x2="${stackX(b)}" y1="${STACK_GRAPH.top}" y2="${STACK_GRAPH.bottom}"/><rect class="stack-selection-handle stack-draft-visual" data-stack-handle="start" x="${stackX(a)-7}" y="${STACK_GRAPH.top}" width="14" height="${STACK_GRAPH.bottom-STACK_GRAPH.top}"/><rect class="stack-selection-handle stack-draft-visual" data-stack-handle="end" x="${stackX(b)-7}" y="${STACK_GRAPH.top}" width="14" height="${STACK_GRAPH.bottom-STACK_GRAPH.top}"/><circle class="stack-selection-grip stack-draft-visual" cx="${stackX(a)}" cy="${STACK_GRAPH.top}" r="5"/><circle class="stack-selection-grip stack-draft-visual" cx="${stackX(b)}" cy="${STACK_GRAPH.top}" r="5"/><text class="stack-selection-label stack-draft-visual" x="${(stackX(a)+stackX(b))/2}" y="${STACK_GRAPH.bottom+15}" text-anchor="middle">${time12(a)} → ${time12(b)} · ${hhmm(b-a)}</text>`;}
- return `<div class="stack-graph-wrap"><svg class="stack-log-svg ${stackSwapState.active?'swap-mode':''}" data-driver="${esc(d.id)}" data-date="${date}" viewBox="0 0 ${STACK_GRAPH.viewW} 212" role="img" aria-label="Duty status log for ${date}">${grid}${labels}${rows}${hit}${future}${paths}${inter}${violations}${boundaries}${selection}<line class="stack-drag-guide" x1="${STACK_GRAPH.x0}" x2="${STACK_GRAPH.x0}" y1="${STACK_GRAPH.top}" y2="${STACK_GRAPH.bottom}"/></svg><div class="stack-duration-tooltip" hidden></div></div>`;}
+ return `<div class="stack-graph-wrap"><svg class="stack-log-svg ${stackSwapState.active?'swap-mode':''}" data-driver="${esc(d.id)}" data-date="${date}" viewBox="0 0 ${STACK_GRAPH.viewW} 196" role="img" aria-label="Duty status log for ${date}">${grid}${labels}${rows}${hit}${future}${paths}${inter}${violations}${boundaries}${selection}<line class="stack-drag-guide" x1="${STACK_GRAPH.x0}" x2="${STACK_GRAPH.x0}" y1="${STACK_GRAPH.top}" y2="${STACK_GRAPH.bottom}"/></svg><div class="stack-duration-tooltip" hidden></div></div>`;}
 function stackEditorHTML(d,date,segs){if(!stackSelection||stackSelection.driverId!==d.id||stackSelection.date!==date)return '';const sel=stackSelection,source=segs[sel.segmentIndex]||segs.find(s=>sel.start>=s.start&&sel.start<s.end)||{};const pick=sel.pick||stackStatusLabel(source)||'OFF';return `<div class="stack-editor"><form data-form="stack-range-edit" data-driver="${esc(d.id)}" data-date="${date}"><input type="hidden" name="status" value="${esc(pick)}"><div class="stack-editor-title"><div><h3>Edit selected duty range</h3><div class="stack-range-readout"><span>${time12(sel.start)}</span><span>→</span><span>${time12(sel.end)}</span><strong>${hhmm(sel.end-sel.start)}</strong></div></div><div class="stack-editor-actions"><span class="complex-badge">draft</span><button type="button" class="btn small" data-action="stack-cancel-edit">Cancel</button><button type="button" class="btn small" data-action="stack-reset-edit">Reset</button><button type="submit" class="btn primary small">${icon('check')} Apply</button></div></div><div class="stack-status-picks">${['OFF','SB','DR','ON','PC','YM'].map(k=>`<button type="button" class="stack-status-pick ${pick===k?'active':''}" data-action="stack-status-pick" data-status="${k}">${k}${k==='PC'?'<small> Personal</small>':k==='YM'?'<small> Yard</small>':''}</button>`).join('')}</div><div class="stack-editor-grid"><div class="form-group"><label>From</label><input type="time" name="start" value="${minuteInput(sel.start)}" required></div><div class="form-group"><label>To</label><input type="time" name="end" value="${minuteInput(sel.end)}" required></div><div class="form-group span2"><label>Location</label><input name="location" maxlength="120" value="${esc(source.location||d.liveLocation||city(d).name)}" placeholder="City, State"></div><div class="form-group span2"><label>Annotation</label><input name="note" maxlength="180" value="${esc(sel.contextNote!==undefined?sel.contextNote:(source.note||`${pick} duty status`))}" required></div><div class="form-group"><label>Odometer</label><input name="odo" type="number" step="0.1" min="0" value="${Number(source.odoStart||0)||''}"></div><div class="form-group"><label>Engine hours</label><input name="engineHours" type="number" step="0.1" min="0" value="${Number(source.engineHours||0)||''}"></div><div class="form-group"><label>Trailer</label><input name="trailer" maxlength="40" value="${esc(source.trailer||d.trailer||'')}"></div><div class="form-group"><label>Shipping document</label><input name="bol" maxlength="80" value="${esc(source.bol||d.bol||'')}"></div></div></form></div>`;}
 function stackEventsHTML(d,date,events){return editor.events(d,date,events)}
 function stackHistoryHTML(live){const h=(live?.editHistory||[]).slice(0,4);if(!h.length)return '';return `<div class="stack-edit-history">${h.map(x=>`<span class="stack-history-chip">${x.undoneAt?'Undone':'Edited'} · ${x.createdAt?new Date(x.createdAt).toLocaleString():''}</span>`).join('')}</div>`;}
-function stackDayHTML(d,date,index){const key=d.id+':'+date,live=liveLogs.get(key),current=date===driverCurrentDate(d),label=`<span class="stack-day-date">${esc(date)}</span>${current?'<span class="stack-meta-chip today"><strong>Today</strong></span>':''}`;if(!live){const failed=stackFailed.has(key)||(date===state.date&&editor.loadError);return `<section class="stack-day ${failed?'failed':'pending'}" data-date="${date}"><div class="stack-day-head">${label}</div><div class="stack-day-body"><div class="stack-skeleton">${failed?'Could not load this day. <button class="nx-link" data-ed="refresh">Retry</button>':'Loading…'}</div></div></section>`}const segs=logSegments(d,date),rawEvents=eventRows(d,date),events=stackDisplayEvents(d,date,segs,rawEvents),stats=stackDayStats(d,date,segs,events),edited=segs.some(s=>s.edited),hasUndo=(live.editHistory||[]).some(x=>!x.undoneAt),closed=stackCollapsed.has(date),truck=current?d.truck:'',trailer=segs.map(s=>s.trailer).find(Boolean)||(current?d.trailer:''),bol=segs.map(s=>s.bol).find(Boolean)||(current?d.bol:''),chip=(ic,text,title)=>text===''||text==null?'':`<span class="stack-meta-chip" title="${title}">${icon(ic)} <strong>${esc(text)}</strong></span>`;return `<section class="stack-day ${edited?'edited':''} ${closed?'collapsed':''}" data-date="${date}"><div class="stack-day-head">${label}<div class="stack-day-meta">${chip('truck',truck,'Vehicle')}${chip('route',trailer,'Trailer')}${chip('file',bol,'Shipping document')}${chip('activity',stats.miles==='—'?'':stats.miles+' mi','Distance')}${chip('clock',hhmm(stats.totals.DR),'Driving time')}${edited?`<span class="stack-meta-chip" title="This day has edits">${icon('edit')} <strong class="amber">Edited</strong></span>`:''}</div><div class="stack-day-actions">${hasUndo&&editor.ready&&date===state.date?`<button class="btn small" data-action="stack-undo" data-date="${date}">${icon('refresh')} Undo</button>`:''}<button class="btn small" data-action="stack-toggle-events" data-date="${date}" aria-expanded="${stackEventsOpen.has(date)}">${icon('book')} Events</button><button class="icon-btn" data-action="stack-toggle-day" data-date="${date}" aria-expanded="${!closed}" aria-label="${closed?'Expand':'Collapse'} ${date}">${icon(closed?'chevron':'down')}</button></div></div><div class="stack-day-body">${segs.length?stackGraph(d,date,segs,events):'<div class="stack-empty">No duty segments.</div>'}<div class="stack-editor-slot">${stackEditorHTML(d,date,segs)}</div>${stackEventsHTML(d,date,events)}${stackHistoryHTML(live)}</div></section>`;}
+function stackDayHTML(d,date,index){const key=d.id+':'+date,live=liveLogs.get(key),current=date===driverCurrentDate(d),label=`<span class="stack-day-date"><small>${new Date(date+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'})}</small>${esc(dateLabel(date))}</span>${current?'<span class="stack-tag today">Today</span>':''}`;if(!live){const failed=stackFailed.has(key)||(date===state.date&&editor.loadError);return `<section class="stack-day ${failed?'failed':'pending'}" data-date="${date}"><div class="stack-day-head">${label}</div><div class="stack-day-body"><div class="stack-skeleton">${failed?'Could not load this day. <button class="nx-link" data-ed="refresh">Retry</button>':'Loading…'}</div></div></section>`}const segs=logSegments(d,date),rawEvents=eventRows(d,date),events=stackDisplayEvents(d,date,segs,rawEvents),stats=stackDayStats(d,date,segs,events),edited=segs.some(s=>s.edited),hasUndo=(live.editHistory||[]).some(x=>!x.undoneAt),closed=stackCollapsed.has(date),truck=current?d.truck:'',trailer=segs.map(s=>s.trailer).find(Boolean)||(current?d.trailer:''),bol=segs.map(s=>s.bol).find(Boolean)||(current?d.bol:''),item=(name,text)=>text===''||text==null?'':`<span class="stack-meta-item"><small>${name}</small><b>${esc(text)}</b></span>`;return `<section class="stack-day ${edited?'edited':''} ${closed?'collapsed':''}" data-date="${date}"><div class="stack-day-head">${label}<div class="stack-day-meta">${item('Truck',truck)}${item('Trailer',trailer)}${item('Docs',bol)}${item('Distance',stats.miles==='—'?'':stats.miles+' mi')}${item('Driving',hhmm(stats.totals.DR))}${edited?'<span class="stack-tag edited" title="This day has edits">Edited</span>':''}</div><div class="stack-day-actions">${hasUndo&&editor.ready&&date===state.date?`<button class="btn small" data-action="stack-undo" data-date="${date}">${icon('refresh')} Undo</button>`:''}<button class="btn small ${stackEventsOpen.has(date)?'active':''}" data-action="stack-toggle-events" data-date="${date}" aria-expanded="${stackEventsOpen.has(date)}">${icon('book')} Events</button><button class="icon-btn" data-action="stack-toggle-day" data-date="${date}" aria-expanded="${!closed}" aria-label="${closed?'Expand':'Collapse'} ${date}">${icon(closed?'chevron':'down')}</button></div></div><div class="stack-day-body">${segs.length?stackGraph(d,date,segs,events):'<div class="stack-empty">No duty segments.</div>'}<div class="stack-editor-slot">${stackEditorHTML(d,date,segs)}</div>${stackEventsHTML(d,date,events)}${stackHistoryHTML(live)}</div></section>`;}
 function stackMiniHos(d,date){const h=hos(d,date),items=[['break','Break'],['drive','Drive'],['shift','Shift'],['cycle','Cycle']];return `<div class="stack-hos-mini">${items.map(([k,label])=>{const p=h.onlinePending?0:Math.max(0,Math.min(100,(Number(h[k]||0)/Number(MAX[k]||1))*100));return `<div class="stack-hos-item ${k}" style="--ring-p:${p.toFixed(1)}%"><span class="stack-hos-time mono">${h.onlinePending?'--:--':hhmm(h[k])}</span><small>${label}</small></div>`}).join('')}</div>`;}
 function stackDriverHeader(d){
  const current=driverCurrentDate(d),connected=!!d.connected,status=d.status||'OFF',hasVehicle=Boolean(d.truck);
@@ -1457,15 +1490,15 @@ const editor={
    const tool=(a,text,ic)=>`<button class="nx-btn" data-ed="${a}">${icon(ic)}<span>${text}</span></button>`;
    const iconTool=(attr,title,ic)=>`<button class="nx-btn nx-icon" ${attr} title="${title}" aria-label="${title}">${icon(ic)}</button>`;
    const note={busy:'Another operator is editing this driver.',offline:'Could not open an editing session.'}[this.mode]||'';
-   return `<div class="nx-tools"><div class="nx-tools-group">
-     ${this.canEdit(d,date)?`<button class="nx-btn ${on?'primary':''}" data-ed="session" ${opening?'disabled':''}>${icon(on?'check':'edit')}<span>${on?'Finish':opening?'Opening…':'Edit log'}</span></button>`:''}
-     ${this.ready?`<button class="nx-btn ${stackSwapState.active?'primary':''}" data-action="stack-swap" data-date="${date}">${icon('sort')} ${stackSwapState.active?'Swap '+stackSwapState.selected.length+'/2':'Swap'}</button><button class="nx-btn ${stackSwapState.active?'':'hidden'}" data-action="stack-swap-cancel">Cancel swap</button><button class="nx-btn" data-ed="bulk">${icon('edit')}<span>Bulk edit<b>${this.selected.size?' ('+this.selected.size+')':''}</b></span></button>${tool('pti','AI PTI','checkCircle')}`:''}
-     ${note?`<span class="nx-note">${note} <button class="nx-link" data-ed="retry">Retry</button></span>`:''}</div>
+   const state=on?'Editing today':opening?'Opening session…':note||'Read-only';
+   return `<div class="nx-tools"><div class="nx-tools-group"><span class="nx-mode ${on?'on':note?'warn':''}"><i></i>${state}</span>${note?'<button class="nx-link" data-ed="retry">Retry</button>':''}</div>
     <div class="nx-tools-group">
+     ${this.ready?`<button class="nx-btn ${stackSwapState.active?'primary':''}" data-action="stack-swap" data-date="${date}">${icon('sort')} ${stackSwapState.active?'Swap '+stackSwapState.selected.length+'/2':'Swap'}</button><button class="nx-btn ${stackSwapState.active?'':'hidden'}" data-action="stack-swap-cancel">Cancel swap</button><button class="nx-btn" data-ed="bulk">${icon('edit')}<span>Bulk edit<b>${this.selected.size?' ('+this.selected.size+')':''}</b></span></button>${tool('pti','AI PTI','checkCircle')}<span class="nx-sep"></span>`:''}
      ${n?`<button class="nx-btn nx-alerts" data-action="driver-alerts" data-id="${esc(d.id)}" title="Open alerts for this driver">${icon('alert')}<span>${n}</span></button>`:''}
      ${iconTool('data-ed="history"','Edit history for '+date,'clock')}${iconTool(`data-action="export-log" data-id="${esc(d.id)}"`,'Export these days','download')}${iconTool('data-ed="refresh"','Refresh','refresh')}
      ${date!==today?tool('today','Today','calendar'):''}
-     <label class="nx-range" title="Days shown">${icon('calendar')}<input type="date" id="v18-from" value="${from}" max="${date}" aria-label="First day shown"><span>–</span><input type="date" id="v18-to" value="${date}" max="${today}" aria-label="Last day shown"></label></div></div>`
+     <label class="nx-range" title="Days shown">${icon('calendar')}<input type="date" id="v18-from" value="${from}" max="${date}" aria-label="First day shown"><span>–</span><input type="date" id="v18-to" value="${date}" max="${today}" aria-label="Last day shown"></label>
+     ${this.canEdit(d,date)?`<button class="nx-btn nx-session ${on?'primary':''}" data-ed="session" ${opening?'disabled':''}>${icon(on?'check':'edit')}<span>${on?'Finish':opening?'Opening…':'Edit log'}</span></button>`:''}</div></div>`
  },
  events(d,date,events){
    if(!stackEventsOpen.has(date))return '';
