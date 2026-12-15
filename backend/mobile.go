@@ -578,7 +578,7 @@ func (s *Server) normalizeDriveTx(ctx context.Context, tx pgx.Tx, driverID, driv
 	return nil
 }
 
-func (s *Server) handleAdminSwap(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleLegacyAdminSwap(w http.ResponseWriter, r *http.Request) {
 	driverID := r.PathValue("id")
 	date := r.PathValue("date")
 	var in struct {
